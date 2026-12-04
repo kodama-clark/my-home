@@ -80,3 +80,11 @@ test('大容量Contents空本文から認証付きBlobへフォールバック�
  assert.equal((await store.read()).data.homes.length,1);assert.ok(urls[1].includes('/git/blobs/'+sha));
  const broken=new GitHubStore('test',async()=>({ok:true,json:async()=>({sha,encoding:'none',content:''})}));await assert.rejects(broken.read(),/本文/);
 });
+
+test('確認済みのバス乗車10分以内なら徒歩20分超も候補に残し、未確認や停歩欠落は除く',()=>{
+ const h={id:'bus',name:'バス住宅',listingStatus:'listed',livingFloor:'1',landTenure:'ownership',price:'3900',fees:'200',walk:'35',busStation:'駅',busStop:'停留所',busMinutes:'10',busStopWalk:'8',busAccessVerified:'yes'};
+ const f={budget:'4500',walk:'20',unknown:false};
+ assert.equal(filterHomes([h],f).length,1);
+ assert.ok(!requirementNotes(h).some(x=>x.includes('徒歩20分')));
+ for(const patch of [{busAccessVerified:''},{busStopWalk:''},{busStation:''},{busStop:''},{busMinutes:'11'},{busMinutes:'0'}])assert.equal(filterHomes([{...h,...patch}],f).length,0);
+});
