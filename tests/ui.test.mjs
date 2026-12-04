@@ -52,3 +52,12 @@ test('全実データの詳細を描画し、全候補をページ移動で表�
 
 
 test('同じ分譲地URLを共有する既存号棟はURLを変えずに編集できる',()=>{const h=harness();h.ctx.fixture={...sample,url:'https://example.com/shared'};h.run("state=receive(emptyState(),{homes:[fixture,{...fixture,id:'other',name:'別号棟'}]});go('edit','x')");const f=h.element('homeForm');f.pairs=new Map([['name','編集後'],['url','https://example.com/shared']]);f.submit({preventDefault(){},target:f});assert.equal(JSON.parse(h.memory.get('my-home-state-v4')).homes[0].name,'編集後');});
+
+test('バスの乗車と停歩を分けて詳細・比較・編集に表示し、編集後も保持する',()=>{
+ const h=harness();h.ctx.fixture={...sample,walk:'35',busStation:'試験駅',busStop:'試験停留所',busMinutes:'6',busStopWalk:'3',busAccessVerified:'yes',busAccessNote:'資料で確認'};
+ h.run("state=receive(emptyState(),{homes:[fixture]});go('detail','x')");
+ assert.match(h.element('content').innerHTML,/バス6分/);assert.match(h.element('content').innerHTML,/徒歩3分/);
+ h.run("go('edit','x')");assert.match(h.element('content').innerHTML,/バス乗車（分）/);assert.match(h.element('content').innerHTML,/バス停から徒歩（分）/);
+ const f=h.element('homeForm');f.pairs=new Map([['name','編集後'],['userMemo','保存'],['busStation','試験駅'],['busStop','試験停留所'],['busMinutes','6'],['busStopWalk','3'],['busAccessVerified','yes']]);f.submit({preventDefault(){},target:f});
+ const saved=JSON.parse(h.memory.get('my-home-state-v4'));assert.equal(saved.homes[0].busStopWalk,'3');assert.equal(saved.homes[0].busMinutes,'6');assert.equal(saved.homes[0].privateExtra,'保持');
+});
